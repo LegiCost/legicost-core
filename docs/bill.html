@@ -1,0 +1,1019 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bill Score — LegiCost</title>
+  <meta name="description" content="Affordability score and evidence for a NY Senate bill." />
+
+  <style>
+    /* ── Inter Variable Font ─────────────────────────────────────────────── */
+    @font-face {
+      font-family: "Inter";
+      font-style: normal;
+      font-weight: 100 900;
+      font-display: swap;
+      src: url("assets/fonts/Inter-Variable.woff2") format("woff2");
+    }
+
+    /* ── Design Tokens — Quiet Authority ────────────────────────────────── */
+    :root {
+      --bg:        #0b0d10;
+      --surface:   #11151b;
+      --surface-2: #0f1318;
+      --stroke:    rgba(255,255,255,0.08);
+      --stroke-2:  rgba(255,255,255,0.12);
+      --text:      rgba(255,255,255,0.92);
+      --muted:     rgba(255,255,255,0.72);
+      --faint:     rgba(255,255,255,0.56);
+
+      --green:  #2dd4bf;
+      --yellow: #fbbf24;
+      --red:    #fb7185;
+      --accent: #818cf8;
+      --indigo: #6366f1;
+      --slate:  #64748b;
+
+      --radius:    8px;
+      --radius-lg: 12px;
+      --shadow:    0 2px 12px rgba(0,0,0,0.4), 0 1px 3px rgba(0,0,0,0.3);
+      --shadow-lg: 0 8px 40px rgba(0,0,0,0.6);
+
+      --font: "Inter", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont,
+              "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      --font-mono: "SF Mono", "Fira Code", "Consolas", monospace;
+
+      --transition: 160ms ease;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font);
+      font-size: 15px;
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+
+    .container {
+      max-width: 800px;
+      margin: 0 auto;
+      padding: 0 24px;
+      width: 100%;
+    }
+
+    /* ── Header ──────────────────────────────────────────────────────────── */
+    header {
+      border-bottom: 1px solid var(--stroke);
+      padding: 16px 0;
+    }
+    .header-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .back-link {
+      font-size: 14px;
+      color: var(--faint);
+      transition: color var(--transition);
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .back-link:hover { color: var(--text); text-decoration: none; }
+    .logo {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--text);
+      letter-spacing: -0.3px;
+    }
+    .logo span { color: var(--accent); }
+
+    /* ── Hero / Bill Header ──────────────────────────────────────────────── */
+    .bill-hero {
+      padding: 48px 0 32px;
+      border-bottom: 1px solid var(--stroke);
+    }
+    .bill-eyebrow {
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--faint);
+      margin-bottom: 10px;
+    }
+    .bill-title-row {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+      margin-bottom: 16px;
+    }
+    .bill-title {
+      font-size: clamp(26px, 4vw, 36px);
+      font-weight: 800;
+      letter-spacing: -0.4px;
+      color: var(--text);
+    }
+    .bill-impact {
+      font-size: 16px;
+      color: var(--muted);
+      line-height: 1.55;
+      max-width: 640px;
+      margin-bottom: 20px;
+    }
+    .bill-meta-row {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    .bill-meta-item {
+      font-size: 13px;
+      color: var(--faint);
+    }
+    .bill-meta-item a { color: var(--faint); }
+    .bill-meta-item a:hover { color: var(--accent); }
+
+    /* ── Pending state ───────────────────────────────────────────────────── */
+    .pending-banner {
+      background: rgba(129,140,248,0.08);
+      border: 1px solid rgba(129,140,248,0.2);
+      border-radius: var(--radius-lg);
+      padding: 20px 24px;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      margin: 32px 0;
+    }
+    .pending-spinner {
+      width: 20px;
+      height: 20px;
+      border: 2px solid rgba(255,255,255,0.12);
+      border-top-color: var(--accent);
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+      flex-shrink: 0;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .pending-text {
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--accent);
+    }
+    .pending-sub {
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    /* ── Skeleton loaders ────────────────────────────────────────────────── */
+    @keyframes shimmer {
+      0%   { background-position: -400px 0; }
+      100% { background-position:  400px 0; }
+    }
+    .skeleton {
+      background: linear-gradient(
+        90deg,
+        var(--surface) 25%,
+        rgba(255,255,255,0.04) 50%,
+        var(--surface) 75%
+      );
+      background-size: 800px 100%;
+      animation: shimmer 1.4s infinite linear;
+      border-radius: 4px;
+    }
+    .skeleton-line { height: 14px; margin-bottom: 10px; }
+    .skeleton-line.tall { height: 24px; }
+    .skeleton-line.w30 { width: 30%; }
+    .skeleton-line.w50 { width: 50%; }
+    .skeleton-line.w70 { width: 70%; }
+    .skeleton-line.w100 { width: 100%; }
+
+    /* ── Sections ────────────────────────────────────────────────────────── */
+    .content-sections {
+      padding: 32px 0;
+    }
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--stroke);
+      border-radius: var(--radius-lg);
+      margin-bottom: 16px;
+      overflow: hidden;
+    }
+    .panel-header {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--stroke);
+    }
+    .panel-icon { font-size: 16px; }
+    .panel-title {
+      font-size: 14px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+    }
+    .panel-body { padding: 20px; }
+
+    /* ── Citation cards ──────────────────────────────────────────────────── */
+    .citation-card {
+      background: var(--surface-2);
+      border: 1px solid var(--stroke);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+      margin-bottom: 10px;
+    }
+    .citation-card:last-child { margin-bottom: 0; }
+    .citation-label {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 6px;
+    }
+    .citation-excerpt {
+      font-size: 13px;
+      color: var(--muted);
+      line-height: 1.55;
+      font-style: italic;
+    }
+
+    /* ── Uncertainty / evidence notes ───────────────────────────────────── */
+    .evidence-notes-panel {
+      background: rgba(99,102,241,0.06);
+      border: 1px solid rgba(99,102,241,0.18);
+    }
+    .evidence-notes-panel .panel-title { color: #a5b4fc; }
+    .evidence-note {
+      display: flex;
+      gap: 12px;
+      padding: 10px 0;
+      border-bottom: 1px solid rgba(255,255,255,0.05);
+    }
+    .evidence-note:last-child { border-bottom: none; padding-bottom: 0; }
+    .evidence-flag {
+      font-size: 11px;
+      font-weight: 700;
+      font-family: var(--font-mono);
+      color: #a5b4fc;
+      background: rgba(99,102,241,0.15);
+      border-radius: 4px;
+      padding: 2px 6px;
+      flex-shrink: 0;
+      height: fit-content;
+      margin-top: 2px;
+    }
+    .evidence-flag-desc {
+      font-size: 13px;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+
+    /* ── Signals panel ───────────────────────────────────────────────────── */
+    .signals-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+      gap: 12px;
+    }
+    .signal-item {
+      background: var(--surface-2);
+      border: 1px solid var(--stroke);
+      border-radius: var(--radius);
+      padding: 12px 14px;
+    }
+    .signal-key {
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--faint);
+      margin-bottom: 4px;
+    }
+    .signal-val {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text);
+      font-family: var(--font-mono);
+    }
+    .signal-val.true  { color: var(--green); }
+    .signal-val.false { color: var(--faint); }
+
+    /* ── Version history ─────────────────────────────────────────────────── */
+    .version-history {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      padding: 14px 20px;
+    }
+    .version-label {
+      font-size: 12px;
+      color: var(--faint);
+      margin-right: 4px;
+    }
+    .version-link {
+      font-size: 12px;
+      font-weight: 600;
+      font-family: var(--font-mono);
+      color: var(--faint);
+      padding: 3px 8px;
+      border: 1px solid var(--stroke);
+      border-radius: 4px;
+      transition: color var(--transition), border-color var(--transition);
+    }
+    .version-link:hover { color: var(--accent); border-color: rgba(129,140,248,0.3); text-decoration: none; }
+    .version-link.active { color: var(--accent); border-color: rgba(129,140,248,0.4); }
+
+    /* ── CTA Refine ──────────────────────────────────────────────────────── */
+    .refine-cta {
+      background: var(--surface);
+      border: 1px solid var(--stroke);
+      border-radius: var(--radius-lg);
+      padding: 20px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+      margin-top: 8px;
+    }
+    .refine-text h4 {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text);
+      margin-bottom: 4px;
+    }
+    .refine-text p {
+      font-size: 13px;
+      color: var(--muted);
+    }
+    .btn-refine {
+      background: var(--surface-2);
+      border: 1px solid var(--stroke-2);
+      border-radius: var(--radius);
+      padding: 9px 18px;
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--muted);
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background var(--transition), color var(--transition);
+      font-family: var(--font);
+      text-decoration: none;
+      display: inline-block;
+    }
+    .btn-refine:hover { background: var(--stroke); color: var(--text); text-decoration: none; }
+
+    /* ── Provenance footer ───────────────────────────────────────────────── */
+    .provenance-panel {
+      background: var(--surface-2);
+      border: 1px solid var(--stroke);
+      border-radius: var(--radius-lg);
+      padding: 16px 20px;
+      margin-top: 16px;
+    }
+    .provenance-title {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--faint);
+      margin-bottom: 12px;
+    }
+    .provenance-items {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .prov-row {
+      display: flex;
+      gap: 8px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+    .prov-key {
+      color: var(--faint);
+      min-width: 100px;
+      flex-shrink: 0;
+    }
+    .prov-val {
+      color: var(--muted);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      word-break: break-all;
+    }
+    .prov-val a { color: var(--muted); }
+    .prov-val a:hover { color: var(--accent); }
+
+    /* ── Rating badge ────────────────────────────────────────────────────── */
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+    .badge-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+    .badge-affordable {
+      background: rgba(45,212,191,0.12);
+      color: #2dd4bf;
+      border: 1px solid rgba(45,212,191,0.3);
+    }
+    .badge-affordable .badge-dot { background: #2dd4bf; }
+    .badge-mixed {
+      background: rgba(251,191,36,0.12);
+      color: #fbbf24;
+      border: 1px solid rgba(251,191,36,0.3);
+    }
+    .badge-mixed .badge-dot { background: #fbbf24; }
+    .badge-not {
+      background: rgba(251,113,133,0.12);
+      color: #fb7185;
+      border: 1px solid rgba(251,113,133,0.3);
+    }
+    .badge-not .badge-dot { background: #fb7185; }
+
+    /* ── Error state ─────────────────────────────────────────────────────── */
+    .error-state {
+      text-align: center;
+      padding: 80px 24px;
+      color: var(--faint);
+    }
+    .error-state h3 {
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--muted);
+      margin-bottom: 10px;
+    }
+    .error-state p { font-size: 14px; max-width: 400px; margin: 0 auto 24px; line-height: 1.5; }
+
+    /* ── Footer ──────────────────────────────────────────────────────────── */
+    footer {
+      margin-top: auto;
+      border-top: 1px solid var(--stroke);
+      padding: 24px 0;
+    }
+    .footer-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    .footer-copy { font-size: 13px; color: var(--faint); }
+    .footer-links { display: flex; gap: 16px; }
+    .footer-links a { font-size: 13px; color: var(--faint); transition: color var(--transition); }
+    .footer-links a:hover { color: var(--muted); text-decoration: none; }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
+
+    @media (max-width: 600px) {
+      .bill-hero { padding: 32px 0 24px; }
+      .bill-title { font-size: 24px; }
+      .signals-grid { grid-template-columns: 1fr 1fr; }
+      .refine-cta { flex-direction: column; align-items: flex-start; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- ── Header ─────────────────────────────────────────────────────────────── -->
+<header>
+  <div class="container">
+    <div class="header-inner">
+      <a class="back-link" href="index.html" aria-label="Back to all bills">
+        ← All bills
+      </a>
+      <div class="logo">Legi<span>Cost</span></div>
+    </div>
+  </div>
+</header>
+
+<!-- ── Main ───────────────────────────────────────────────────────────────── -->
+<main id="main-content">
+  <div class="container">
+
+    <!-- ── Pending banner (shown if ?pending=true) ────────────────────── -->
+    <div class="pending-banner" id="pending-banner" style="display:none;" role="status">
+      <div class="pending-spinner" aria-hidden="true"></div>
+      <div>
+        <div class="pending-text">Score in progress…</div>
+        <div class="pending-sub">We'll refresh automatically when the score is published.</div>
+      </div>
+    </div>
+
+    <!-- ── Skeleton ──────────────────────────────────────────────────── -->
+    <div id="skeleton-view">
+      <div class="bill-hero" style="border-bottom:none; padding-bottom:0">
+        <div class="skeleton skeleton-line w30" style="height:12px; margin-bottom:12px"></div>
+        <div class="skeleton skeleton-line tall w50" style="margin-bottom:16px"></div>
+        <div class="skeleton skeleton-line w100" style="margin-bottom:8px"></div>
+        <div class="skeleton skeleton-line w70" style="margin-bottom:16px"></div>
+      </div>
+    </div>
+
+    <!-- ── Bill content (injected after load) ────────────────────────── -->
+    <div id="bill-view" style="display:none;" aria-live="polite">
+
+      <!-- Hero -->
+      <div class="bill-hero">
+        <div class="bill-eyebrow" id="bill-eyebrow"></div>
+        <div class="bill-title-row">
+          <h1 class="bill-title" id="bill-title"></h1>
+          <div id="bill-badge"></div>
+        </div>
+        <p class="bill-impact" id="bill-impact"></p>
+        <div class="bill-meta-row">
+          <span class="bill-meta-item" id="bill-session"></span>
+          <span class="bill-meta-item" id="bill-source"></span>
+          <span class="bill-meta-item" id="bill-date"></span>
+        </div>
+      </div>
+
+      <!-- Content sections -->
+      <div class="content-sections">
+
+        <!-- Evidence Citations panel -->
+        <div class="panel" id="citations-panel" style="display:none">
+          <div class="panel-header">
+            <span class="panel-icon">📄</span>
+            <span class="panel-title">Evidence &amp; Citations</span>
+          </div>
+          <div class="panel-body" id="citations-body"></div>
+        </div>
+
+        <!-- Uncertainty / Evidence Notes panel -->
+        <div class="panel evidence-notes-panel" id="flags-panel" style="display:none">
+          <div class="panel-header">
+            <span class="panel-icon">🔎</span>
+            <span class="panel-title">Evidence Notes</span>
+          </div>
+          <div class="panel-body" id="flags-body"></div>
+        </div>
+
+        <!-- Signals panel -->
+        <div class="panel" id="signals-panel" style="display:none">
+          <div class="panel-header">
+            <span class="panel-icon">📊</span>
+            <span class="panel-title">Detected Signals</span>
+          </div>
+          <div class="panel-body">
+            <div class="signals-grid" id="signals-grid"></div>
+          </div>
+        </div>
+
+        <!-- Version history -->
+        <div class="panel" id="version-panel" style="display:none">
+          <div class="version-history" id="version-history"></div>
+        </div>
+
+        <!-- Refine CTA -->
+        <div class="refine-cta" id="refine-cta" style="display:none">
+          <div class="refine-text">
+            <h4>Help refine this score</h4>
+            <p>Spotted a mistake? Open a GitHub issue and we'll re-score.</p>
+          </div>
+          <a class="btn-refine" id="refine-link" href="#" target="_blank" rel="noopener">
+            Open an issue ↗
+          </a>
+        </div>
+
+        <!-- Provenance -->
+        <div class="provenance-panel" id="provenance-panel" style="display:none">
+          <div class="provenance-title">Provenance</div>
+          <div class="provenance-items" id="provenance-items"></div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- ── Error state ────────────────────────────────────────────────── -->
+    <div class="error-state" id="error-view" style="display:none;" role="alert">
+      <div style="font-size:40px;margin-bottom:16px;">📭</div>
+      <h3>Score not found</h3>
+      <p id="error-msg">
+        This bill hasn't been scored yet, or the score file could not be loaded.
+      </p>
+      <a href="index.html" class="btn-refine" style="display:inline-block;margin-top:8px;">
+        ← Back to all bills
+      </a>
+    </div>
+
+  </div>
+</main>
+
+<!-- ── Footer ─────────────────────────────────────────────────────────────── -->
+<footer>
+  <div class="container">
+    <div class="footer-inner">
+      <span class="footer-copy">Open source. Free forever.</span>
+      <div class="footer-links">
+        <a href="https://github.com/legicost-core/legicost-core" target="_blank" rel="noopener">GitHub</a>
+        <a href="https://www.nysenate.gov/legislation" target="_blank" rel="noopener">NY Senate</a>
+      </div>
+    </div>
+  </div>
+</footer>
+
+<script>
+  // ── NOTE ──────────────────────────────────────────────────────────────────
+  // In GitHub Pages, /scores/... paths are served from the site/scores/ copy
+  // that was staged during the workflow. index.json is at the site root.
+  // ─────────────────────────────────────────────────────────────────────────
+
+  // MAX_VERSION_PROBE: the frontend first tries index.json (which carries the
+  // authoritative latest_version). This constant is only used as a fallback
+  // ceiling when index.json is unavailable. It is set conservatively high to
+  // avoid missing versions, while index.json remains the source of truth.
+  const MAX_VERSION_PROBE = 20;
+  const POLL_INTERVAL_MS = 8000;
+  const POLL_MAX_MS = 10 * 60 * 1000;
+  const REPO = "legicost-core/legicost-core";
+
+  let pendingPollTimer = null;
+  let pendingBillId = null;
+  let pendingYear = null;
+
+  // ── URL param parsing ───────────────────────────────────────────────────
+  function getParams() {
+    const params = new URLSearchParams(window.location.search);
+    const billParam = params.get("bill") || "";
+    const pathParam = params.get("path") || "";
+    const pending = params.get("pending") === "true";
+    return { billParam, pathParam, pending };
+  }
+
+  // ── Sanitize bill parameter ─────────────────────────────────────────────
+  // Allow only alphanumeric, hyphens, slashes, dots
+  function sanitizeBillParam(s) {
+    if (!s) return null;
+    if (!/^[a-zA-Z0-9\-\/\.]+$/.test(s)) {
+      console.warn("[legicost] Rejected unsafe bill param:", s);
+      return null;
+    }
+    return s;
+  }
+
+  // ── Parse bill slug into year + bill ID ────────────────────────────────
+  // Expected format: "2025-S1464"
+  function parseBillSlug(slug) {
+    const m = slug.match(/^(\d{4})-([A-Za-z]\d+[A-Za-z]?)$/);
+    if (!m) return null;
+    return { year: m[1], billId: m[2].toUpperCase() };
+  }
+
+  // ── Escape HTML ─────────────────────────────────────────────────────────
+  function esc(str) {
+    return String(str || "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  // ── Rating badge ────────────────────────────────────────────────────────
+  function makeBadge(rating) {
+    const r = (rating || "").toUpperCase().replace(/\s+/g, "");
+    let cls = "badge-mixed", label = rating || "MIXED";
+    if (r === "AFFORDABLE")    { cls = "badge-affordable"; label = "AFFORDABLE"; }
+    else if (r === "NOTAFFORDABLE") { cls = "badge-not"; label = "NOT AFFORDABLE"; }
+    return `<span class="badge ${cls}" aria-label="Rating: ${esc(label)}">
+              <span class="badge-dot"></span>${esc(label)}
+            </span>`;
+  }
+
+  // ── Uncertainty flag descriptions ────────────────────────────────────────
+  const FLAG_DESCS = {
+    U1: "No fiscal note was found in the fetched bill text. The absence of a fiscal note increases uncertainty.",
+    U2: "The fiscal impact language is ambiguous, undetermined, or explicitly marked as unknown.",
+    U3: "Bill text could not be fetched from the NY Senate website. This score is based on limited data.",
+    U4: "Policy levers (fees, taxes, mandates, appropriations) were detected, but no dollar figures were found. Cost magnitude is unclear.",
+  };
+
+  // ── Fetch with cache-busting ─────────────────────────────────────────────
+  async function fetchJSON(url) {
+    const r = await fetch(`${url}?v=${Date.now()}`, { cache: "no-store" });
+    if (!r.ok) throw new Error(`HTTP ${r.status} fetching ${url}`);
+    return r.json();
+  }
+
+  // ── Probe for latest score version ──────────────────────────────────────
+  // First tries index.json to find the latest version, then falls back
+  // to probing vN.json files from high to low.
+  async function loadScoreForBill(year, billId) {
+    // Try index.json first (fastest path)
+    try {
+      const idx = await fetchJSON("index.json");
+      const entry = (idx.bills || []).find(
+        b => b.bill_id === billId && String(b.session_year) === String(year)
+      );
+      if (entry && entry.score_path) {
+        const score = await fetchJSON(entry.score_path);
+        return { score, version: entry.latest_version, maxVersion: entry.latest_version };
+      }
+    } catch (_) { /* fall through to probing */ }
+
+    // Fall back: probe vN.json from max down to v1
+    const basePath = `scores/ny/${year}/${billId}`;
+    for (let v = MAX_VERSION_PROBE; v >= 1; v--) {
+      try {
+        const url = `${basePath}/v${v}.json`;
+        const score = await fetchJSON(url);
+        return { score, version: v, maxVersion: v };
+      } catch (_) { /* try next */ }
+    }
+    return null;
+  }
+
+  // ── Load all available versions for a bill ───────────────────────────────
+  async function countVersions(year, billId) {
+    const basePath = `scores/ny/${year}/${billId}`;
+    const versions = [];
+    for (let v = 1; v <= MAX_VERSION_PROBE; v++) {
+      try {
+        const r = await fetch(`${basePath}/v${v}.json?v=${Date.now()}`, { cache: "no-store" });
+        if (r.ok) versions.push(v);
+      } catch (_) { break; }
+    }
+    return versions;
+  }
+
+  // ── Render loaded score into the page ────────────────────────────────────
+  async function renderScore(score, year, billId, currentVersion) {
+    // Set page title
+    document.title = `${esc(score.bill_id)} — LegiCost`;
+
+    // Hero
+    document.getElementById("bill-eyebrow").textContent =
+      `NY Senate · Session ${score.session_year || year}`;
+    document.getElementById("bill-title").textContent = score.bill_id || billId;
+    document.getElementById("bill-badge").innerHTML = makeBadge(score.rating);
+    document.getElementById("bill-impact").textContent = score.impact_summary || "";
+    document.getElementById("bill-session").textContent =
+      `Session ${score.session_year || year}`;
+
+    const sourceEl = document.getElementById("bill-source");
+    if (score.source_url) {
+      sourceEl.innerHTML =
+        `<a href="${esc(score.source_url)}" target="_blank" rel="noopener">View on NY Senate ↗</a>`;
+    }
+
+    const dateEl = document.getElementById("bill-date");
+    if (score.timestamp_utc) {
+      try {
+        dateEl.textContent = "Scored " + new Date(score.timestamp_utc).toLocaleString();
+      } catch (_) { dateEl.textContent = score.timestamp_utc; }
+    }
+
+    // Citations
+    const cits = score.citations || [];
+    if (cits.length > 0) {
+      const body = document.getElementById("citations-body");
+      body.innerHTML = cits.map(c => `
+        <div class="citation-card">
+          <div class="citation-label">${esc(c.label || "Excerpt")}</div>
+          <div class="citation-excerpt">${esc(c.excerpt || "")}</div>
+        </div>`).join("");
+      document.getElementById("citations-panel").style.display = "block";
+    }
+
+    // Uncertainty flags
+    const flags = score.uncertainty_flags || [];
+    if (flags.length > 0) {
+      const body = document.getElementById("flags-body");
+      body.innerHTML = flags.map(f => `
+        <div class="evidence-note">
+          <span class="evidence-flag">${esc(f)}</span>
+          <span class="evidence-flag-desc">
+            ${esc(FLAG_DESCS[f] || "Evidence quality note — see methodology.")}
+          </span>
+        </div>`).join("");
+      document.getElementById("flags-panel").style.display = "block";
+    }
+
+    // Signals
+    const sig = score.signals || {};
+    const sigItems = [
+      { key: "Fiscal Note",       val: sig.fiscal_note_present },
+      { key: "Implications",      val: sig.fiscal_implications_class },
+      { key: "Levers",            val: (sig.detected_levers || []).join(", ") || "none" },
+      { key: "Dollar Values",     val: (sig.dollar_values_found || []).join(", ") || "none" },
+    ];
+    const grid = document.getElementById("signals-grid");
+    grid.innerHTML = sigItems.map(item => {
+      const valStr = String(item.val ?? "—");
+      const boolClass = valStr === "true" ? " true" : valStr === "false" ? " false" : "";
+      return `<div class="signal-item">
+        <div class="signal-key">${esc(item.key)}</div>
+        <div class="signal-val${boolClass}">${esc(valStr)}</div>
+      </div>`;
+    }).join("");
+    document.getElementById("signals-panel").style.display = "block";
+
+    // Version history (probe in background)
+    countVersions(year, billId).then(versions => {
+      if (versions.length > 1) {
+        const hist = document.getElementById("version-history");
+        hist.innerHTML =
+          `<span class="version-label">History:</span>` +
+          versions.map(v => {
+            const isActive = v === currentVersion;
+            const slug = `${year}-${billId}`;
+            const href = `bill.html?bill=${encodeURIComponent(slug)}&v=${v}`;
+            return `<a class="version-link${isActive ? " active" : ""}"
+                       href="${href}" aria-label="Version ${v}${isActive ? " (current)" : ""}">
+                      v${v}
+                    </a>`;
+          }).join("");
+        document.getElementById("version-panel").style.display = "block";
+      }
+    });
+
+    // Refine CTA
+    const issueTitle = encodeURIComponent(`Score review: ${score.bill_id} ${score.session_year}`);
+    const issueBody = encodeURIComponent(
+      `**Bill:** ${score.bill_id}\n**Session:** ${score.session_year}\n` +
+      `**Current Rating:** ${score.rating}\n\n` +
+      `**Reason for review request:**\n\n` +
+      `<!-- Please describe what you think is incorrect or missing -->\n`
+    );
+    const issueUrl = `https://github.com/${REPO}/issues/new?title=${issueTitle}&body=${issueBody}`;
+    document.getElementById("refine-link").href = issueUrl;
+    document.getElementById("refine-cta").style.display = "flex";
+
+    // Provenance
+    const prov = score.provenance || {};
+    const provItems = [];
+    if (prov.generated_at_utc) {
+      provItems.push({ key: "Generated", val: prov.generated_at_utc });
+    }
+    if (prov.commit_sha) {
+      const shortSha = prov.commit_sha.slice(0, 7);
+      const commitUrl = `https://github.com/${REPO}/commit/${prov.commit_sha}`;
+      provItems.push({
+        key: "Commit",
+        val: `<a href="${esc(commitUrl)}" target="_blank" rel="noopener">${esc(shortSha)}</a>`,
+        raw: true,
+      });
+    }
+    if (prov.workflow_run_url) {
+      provItems.push({
+        key: "Run",
+        val: `<a href="${esc(prov.workflow_run_url)}" target="_blank" rel="noopener">View run ↗</a>`,
+        raw: true,
+      });
+    }
+    if (score.version) {
+      provItems.push({ key: "Schema v", val: String(score.version) });
+    }
+    if (provItems.length > 0) {
+      const el = document.getElementById("provenance-items");
+      el.innerHTML = provItems.map(p =>
+        `<div class="prov-row">
+          <span class="prov-key">${esc(p.key)}</span>
+          <span class="prov-val">${p.raw ? p.val : esc(p.val)}</span>
+        </div>`
+      ).join("");
+      document.getElementById("provenance-panel").style.display = "block";
+    }
+
+    // Show bill view
+    document.getElementById("skeleton-view").style.display = "none";
+    document.getElementById("bill-view").style.display = "block";
+  }
+
+  // ── Show error ───────────────────────────────────────────────────────────
+  function showError(msg) {
+    document.getElementById("skeleton-view").style.display = "none";
+    document.getElementById("bill-view").style.display = "none";
+    document.getElementById("error-msg").textContent = msg || "Score not found.";
+    document.getElementById("error-view").style.display = "block";
+  }
+
+  // ── Pending polling ──────────────────────────────────────────────────────
+  function startPendingPoll(year, billId) {
+    document.getElementById("pending-banner").style.display = "flex";
+    const start = Date.now();
+    pendingPollTimer = setInterval(async () => {
+      if (Date.now() - start > POLL_MAX_MS) {
+        clearInterval(pendingPollTimer);
+        return;
+      }
+      const result = await loadScoreForBill(year, billId);
+      if (result) {
+        clearInterval(pendingPollTimer);
+        document.getElementById("pending-banner").style.display = "none";
+        renderScore(result.score, year, billId, result.version);
+        // Remove ?pending=true from URL bar without reloading
+        const url = new URL(window.location.href);
+        url.searchParams.delete("pending");
+        window.history.replaceState({}, "", url.toString());
+      }
+    }, POLL_INTERVAL_MS);
+  }
+
+  // ── Bootstrap ────────────────────────────────────────────────────────────
+  async function init() {
+    const { billParam, pathParam, pending } = getParams();
+
+    let year, billId, scorePath;
+
+    if (pathParam) {
+      // Direct path mode: ?path=scores/ny/2025/S1464/v1.json
+      const safe = sanitizeBillParam(pathParam);
+      if (!safe) { showError("Invalid path parameter."); return; }
+      // Extract year and billId from path
+      const m = safe.match(/scores\/ny\/(\d{4})\/([A-Za-z]\d+[A-Za-z]?)\/v\d+\.json$/);
+      if (m) { year = m[1]; billId = m[2].toUpperCase(); }
+      scorePath = safe;
+    } else if (billParam) {
+      const safe = sanitizeBillParam(billParam);
+      if (!safe) { showError("Invalid bill parameter."); return; }
+
+      // Check for specific version in param: ?bill=2025-S1464&v=2
+      const vParam = new URLSearchParams(window.location.search).get("v");
+      const parsed = parseBillSlug(safe);
+      if (!parsed) { showError(`Could not parse bill ID: "${esc(safe)}"`); return; }
+      year = parsed.year;
+      billId = parsed.billId;
+
+      if (vParam && /^\d+$/.test(vParam)) {
+        scorePath = `scores/ny/${year}/${billId}/v${vParam}.json`;
+      }
+    } else {
+      showError("No bill ID provided. Use ?bill=2025-S1464 in the URL.");
+      return;
+    }
+
+    // If pending mode and no score yet, start polling
+    if (pending) {
+      const result = await loadScoreForBill(year, billId).catch(() => null);
+      if (!result) {
+        startPendingPoll(year, billId);
+        return;
+      }
+      renderScore(result.score, year, billId, result.version);
+      return;
+    }
+
+    // Load score
+    try {
+      let score, version;
+
+      if (scorePath) {
+        // Load a specific version
+        const data = await fetchJSON(scorePath);
+        score = data;
+        const m = scorePath.match(/v(\d+)\.json$/);
+        version = m ? parseInt(m[1]) : 1;
+      } else {
+        const result = await loadScoreForBill(year, billId);
+        if (!result) {
+          showError(`Score not found for ${billId} (${year}). It may not have been scored yet.`);
+          return;
+        }
+        score = result.score;
+        version = result.version;
+      }
+
+      renderScore(score, year, billId, version);
+
+    } catch (err) {
+      console.error("[legicost] Failed to load score:", err);
+      showError(`Could not load score for ${billId} (${year}): ${err.message}`);
+    }
+  }
+
+  init();
+</script>
+</body>
+</html>
