@@ -70,7 +70,7 @@ def load_score_file(path: pathlib.Path) -> dict | None:
         if "rating" not in data:
             raise ValueError("Missing 'rating' field")
         return data
-    except Exception as exc:  # noqa: BLE001
+    except (json.JSONDecodeError, UnicodeDecodeError, FileNotFoundError, ValueError, OSError) as exc:
         print(f"[build-index] Skipping malformed score file {path}: {exc}", file=sys.stderr)
         return None
 

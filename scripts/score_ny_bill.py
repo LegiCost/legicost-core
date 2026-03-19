@@ -165,7 +165,7 @@ def fetch_url(url: str, retries: int = MAX_FETCH_RETRIES) -> tuple[str, bool]:
             if exc.code in (404, 410):
                 # Permanent error — no point retrying
                 return "", False
-        except Exception as exc:  # noqa: BLE001
+        except (urllib.error.URLError, OSError, TimeoutError) as exc:
             print(f"[fetch] Error on attempt {attempt}/{retries}: {exc}", file=sys.stderr)
         if attempt < retries:
             time.sleep(2 ** attempt)  # Exponential back-off: 2s, 4s
@@ -356,7 +356,8 @@ def score_text(text: str, bill_id: str, session: str, source_url: str) -> dict:
     # Tier 6: No signals at all → AFFORDABLE with uncertainty
     else:
         rating = "AFFORDABLE"
-        uncertainty_flags.append("U1") if "U1" not in uncertainty_flags else None
+        if "U1" not in uncertainty_flags:
+            uncertainty_flags.append("U1")
         impact_summary = (
             "No fiscal note or significant spending levers detected. "
             "Absence of evidence is not evidence of absence; independent review advised."
@@ -538,7 +539,7 @@ def run_self_test() -> None:
             parsed = json.loads(serialized)
             if parsed["bill_id"] != sc["bill_id"]:
                 failures.append(f"Test{i} JSON round-trip: bill_id mismatch")
-        except Exception as exc:  # noqa: BLE001
+        except (TypeError, ValueError, json.JSONDecodeError) as exc:
             failures.append(f"Test{i} JSON serialization failed: {exc}")
 
     # --- Test 5: Lever detection ---

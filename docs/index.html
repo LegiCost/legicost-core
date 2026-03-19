@@ -942,9 +942,11 @@
         btn.classList.remove("copied");
       }, 2000);
     }).catch(() => {
-      // Fallback for browsers without clipboard API
+      // Clipboard API unavailable — prompt the user to copy manually
       input.select();
-      document.execCommand("copy");
+      input.focus();
+      btn.textContent = "Select & copy";
+      setTimeout(() => { btn.textContent = "Copy"; }, 2500);
     });
 
     // Auto-set polling bill ID and start polling after a brief delay
