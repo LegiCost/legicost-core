@@ -21,10 +21,8 @@ Design philosophy:
 """
 
 import argparse
-import hashlib
 import html
 import json
-import os
 import pathlib
 import re
 import sys
@@ -432,16 +430,18 @@ def write_score(score: dict, out_dir: pathlib.Path) -> pathlib.Path:
         version = resolve_next_version(out_dir)
         out_path = out_dir / f"v{version}.json"
 
-        # Guard against a race: if file appeared since we scanned, try next
-        if out_path.exists():
+        # Use exclusive creation (O_EXCL semantics via mode 'x') so that if
+        # another process writes the same version file between our glob scan
+        # and our write, we get FileExistsError rather than silently clobbering.
+        json_str = json.dumps(score, indent=2, sort_keys=True) + "\n"
+        try:
+            with open(out_path, "x", encoding="utf-8") as fh:
+                fh.write(json_str)
+            print(f"[write] Score written to {out_path}", file=sys.stderr)
+            return out_path
+        except FileExistsError:
             print(f"[write] Race detected on {out_path.name}, retrying...", file=sys.stderr)
             continue
-
-        # Write deterministic JSON (sort_keys + indent + trailing newline)
-        json_str = json.dumps(score, indent=2, sort_keys=True) + "\n"
-        out_path.write_text(json_str, encoding="utf-8")
-        print(f"[write] Score written to {out_path}", file=sys.stderr)
-        return out_path
 
     raise RuntimeError(f"Could not write score after {MAX_VERSION_RETRIES} attempts (race condition?)")
 

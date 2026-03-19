@@ -737,7 +737,7 @@
         b => b.bill_id === billId && String(b.session_year) === String(year)
       );
       if (entry && entry.score_path) {
-        const score = await fetchJSON("/" + entry.score_path);
+        const score = await fetchJSON(entry.score_path);
         return { score, version: entry.latest_version, maxVersion: entry.latest_version };
       }
     } catch (_) { /* fall through to probing */ }

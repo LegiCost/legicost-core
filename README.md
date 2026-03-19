@@ -118,7 +118,7 @@ The frontend uses [Inter Variable](https://rsms.me/inter/) if available:
 
 ```bash
 mkdir -p docs/assets/fonts
-curl -L "https://github.com/rsms/inter/raw/master/docs/font-files/Inter-VariableFont_slnt,wght.ttf" \
+curl -L "https://github.com/rsms/inter/raw/master/docs/font-files/InterVariable.woff2" \
   -o docs/assets/fonts/Inter-Variable.woff2
 ```
 

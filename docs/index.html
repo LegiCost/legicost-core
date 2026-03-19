@@ -799,7 +799,11 @@
 
   let pollTimer = null;
   let pollStart = null;
-  let knownBillIds = new Set();
+  // knownBillVersions: Map<"YEAR-BILLID" → latest_version> captured when the
+  // modal is opened. Polling succeeds when:
+  //   (a) a new bill appears that wasn't in this map, OR
+  //   (b) an existing bill's latest_version has increased since capture.
+  let knownBillVersions = new Map();
   let pollingForBillId = null;
 
   // ── Rating badge helper ─────────────────────────────────────────────────
@@ -874,8 +878,14 @@
       const data = await fetchIndex();
       const bills = (data.bills || []);
 
-      // Record current bill IDs for polling comparison
-      knownBillIds = new Set(bills.map(b => normalizeBillKey(b)));
+      // Record current bill versions for polling comparison.
+      // We track latest_version per bill key so we can detect both new bills
+      // and new versions of already-scored bills. We use 0 as the default
+      // because score versions start at 1, so any real version (≥1) will
+      // compare greater and trigger the polling success condition.
+      knownBillVersions = new Map(
+        bills.map(b => [normalizeBillKey(b), b.latest_version ?? 0])
+      );
 
       skeleton.style.display = "none";
 
@@ -996,12 +1006,18 @@
       const data = await fetchIndex();
       const bills = data.bills || [];
 
-      // Look for our bill by ID (session-agnostic match)
+      // Success if our bill:
+      //   (a) is newly present (wasn't in the index when the modal opened), OR
+      //   (b) already existed but now has a higher latest_version (new refinement).
       const normalized = pollingForBillId.toUpperCase();
-      const found = bills.find(b =>
-        (b.bill_id || "").toUpperCase() === normalized
-        && !knownBillIds.has(normalizeBillKey(b))
-      );
+      const found = bills.find(b => {
+        if ((b.bill_id || "").toUpperCase() !== normalized) return false;
+        const key = normalizeBillKey(b);
+        const knownVersion = knownBillVersions.get(key);
+        // New bill (key wasn't in our snapshot) OR version has increased.
+        // Use ?? 0 consistently with how knownBillVersions was populated.
+        return knownVersion === undefined || (b.latest_version ?? 0) > knownVersion;
+      });
 
       if (found) {
         stopPolling();
