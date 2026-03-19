@@ -1,0 +1,1039 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LegiCost — Bill Affordability Intelligence</title>
+  <meta name="description" content="Quiet, evidence-first affordability signals for NY legislation." />
+
+  <style>
+    /* ── Inter Variable Font ─────────────────────────────────────────────── */
+    @font-face {
+      font-family: "Inter";
+      font-style: normal;
+      font-weight: 100 900;
+      font-display: swap;
+      src: url("assets/fonts/Inter-Variable.woff2") format("woff2");
+    }
+
+    /* ── Design Tokens — Quiet Authority ────────────────────────────────── */
+    :root {
+      --bg:        #0b0d10;
+      --surface:   #11151b;
+      --surface-2: #0f1318;
+      --stroke:    rgba(255,255,255,0.08);
+      --stroke-2:  rgba(255,255,255,0.12);
+      --text:      rgba(255,255,255,0.92);
+      --muted:     rgba(255,255,255,0.72);
+      --faint:     rgba(255,255,255,0.56);
+
+      --green:  #2dd4bf;
+      --yellow: #fbbf24;
+      --red:    #fb7185;
+      --accent: #818cf8;
+
+      --radius:  8px;
+      --radius-lg: 12px;
+      --shadow:  0 2px 12px rgba(0,0,0,0.4), 0 1px 3px rgba(0,0,0,0.3);
+      --shadow-lg: 0 8px 40px rgba(0,0,0,0.6);
+
+      --font: "Inter", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont,
+              "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      --font-mono: "SF Mono", "Fira Code", "Consolas", monospace;
+
+      --transition: 160ms ease;
+      --transition-slow: 200ms ease;
+    }
+
+    /* ── Reset + Base ────────────────────────────────────────────────────── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font);
+      font-size: 15px;
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+
+    /* ── Layout ──────────────────────────────────────────────────────────── */
+    .container {
+      max-width: 1040px;
+      margin: 0 auto;
+      padding: 0 24px;
+      width: 100%;
+    }
+
+    /* ── Header ──────────────────────────────────────────────────────────── */
+    header {
+      border-bottom: 1px solid var(--stroke);
+      padding: 16px 0;
+    }
+    .header-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+    .logo {
+      font-size: 17px;
+      font-weight: 700;
+      color: var(--text);
+      letter-spacing: -0.3px;
+    }
+    .logo span { color: var(--accent); }
+    .header-cta {
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: var(--radius);
+      padding: 8px 16px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: opacity var(--transition);
+      font-family: var(--font);
+    }
+    .header-cta:hover { opacity: 0.85; }
+
+    /* ── Hero ────────────────────────────────────────────────────────────── */
+    .hero {
+      padding: 64px 0 48px;
+      border-bottom: 1px solid var(--stroke);
+    }
+    .hero-eyebrow {
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 12px;
+    }
+    .hero h1 {
+      font-size: clamp(28px, 4vw, 42px);
+      font-weight: 800;
+      letter-spacing: -0.5px;
+      line-height: 1.15;
+      color: var(--text);
+      margin-bottom: 16px;
+    }
+    .hero-tagline {
+      font-size: 18px;
+      color: var(--muted);
+      max-width: 560px;
+      line-height: 1.5;
+      margin-bottom: 32px;
+    }
+    .hero-actions {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 10px 20px;
+      border-radius: var(--radius);
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: opacity var(--transition), background var(--transition);
+      border: none;
+      font-family: var(--font);
+    }
+    .btn-primary {
+      background: var(--accent);
+      color: #fff;
+    }
+    .btn-primary:hover { opacity: 0.85; }
+    .btn-ghost {
+      background: var(--surface);
+      color: var(--muted);
+      border: 1px solid var(--stroke-2);
+    }
+    .btn-ghost:hover { background: var(--surface-2); color: var(--text); }
+
+    /* ── Bill List ───────────────────────────────────────────────────────── */
+    .section {
+      padding: 40px 0;
+    }
+    .section-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 24px;
+    }
+    .section-title {
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--text);
+    }
+    .bill-count {
+      font-size: 13px;
+      color: var(--faint);
+    }
+
+    .bill-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+      gap: 16px;
+    }
+
+    /* ── Bill Card ───────────────────────────────────────────────────────── */
+    .bill-card {
+      background: var(--surface);
+      border: 1px solid var(--stroke);
+      border-radius: var(--radius-lg);
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      transition: border-color var(--transition), box-shadow var(--transition);
+      cursor: default;
+    }
+    .bill-card:hover {
+      border-color: var(--stroke-2);
+      box-shadow: var(--shadow);
+    }
+    .bill-card-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .bill-id-block {}
+    .bill-id {
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--text);
+      letter-spacing: -0.2px;
+    }
+    .bill-session {
+      font-size: 12px;
+      color: var(--faint);
+      margin-top: 2px;
+    }
+    .bill-summary {
+      font-size: 13px;
+      color: var(--muted);
+      line-height: 1.5;
+      display: -webkit-box;
+      -webkit-line-clamp: 3;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+    .bill-card-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: auto;
+      padding-top: 8px;
+      border-top: 1px solid var(--stroke);
+    }
+    .view-link {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--accent);
+    }
+    .view-link:hover { text-decoration: underline; }
+
+    /* ── Rating Badge ────────────────────────────────────────────────────── */
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+    .badge-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+    .badge-affordable {
+      background: rgba(45, 212, 191, 0.12);
+      color: #2dd4bf;
+      border: 1px solid rgba(45, 212, 191, 0.25);
+    }
+    .badge-affordable .badge-dot { background: #2dd4bf; }
+
+    .badge-mixed {
+      background: rgba(251, 191, 36, 0.12);
+      color: #fbbf24;
+      border: 1px solid rgba(251, 191, 36, 0.25);
+    }
+    .badge-mixed .badge-dot { background: #fbbf24; }
+
+    .badge-not {
+      background: rgba(251, 113, 133, 0.12);
+      color: #fb7185;
+      border: 1px solid rgba(251, 113, 133, 0.25);
+    }
+    .badge-not .badge-dot { background: #fb7185; }
+
+    /* ── Skeleton loaders ────────────────────────────────────────────────── */
+    @keyframes shimmer {
+      0%   { background-position: -400px 0; }
+      100% { background-position: 400px 0; }
+    }
+    .skeleton {
+      background: linear-gradient(
+        90deg,
+        var(--surface) 25%,
+        rgba(255,255,255,0.04) 50%,
+        var(--surface) 75%
+      );
+      background-size: 800px 100%;
+      animation: shimmer 1.4s infinite linear;
+      border-radius: 4px;
+    }
+    .skeleton-card {
+      background: var(--surface);
+      border: 1px solid var(--stroke);
+      border-radius: var(--radius-lg);
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .skeleton-line { height: 14px; }
+    .skeleton-line.tall { height: 20px; }
+    .skeleton-line.short { width: 40%; }
+    .skeleton-line.med { width: 65%; }
+    .skeleton-line.full { width: 100%; }
+
+    /* ── Empty State ─────────────────────────────────────────────────────── */
+    .empty-state {
+      text-align: center;
+      padding: 80px 24px;
+      color: var(--faint);
+    }
+    .empty-state-icon {
+      font-size: 40px;
+      margin-bottom: 16px;
+      opacity: 0.6;
+    }
+    .empty-state h3 {
+      font-size: 18px;
+      font-weight: 600;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+    .empty-state p {
+      font-size: 14px;
+      max-width: 360px;
+      margin: 0 auto 24px;
+      line-height: 1.5;
+    }
+
+    /* ── Modal ───────────────────────────────────────────────────────────── */
+    .modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.7);
+      backdrop-filter: blur(4px);
+      z-index: 100;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+    .modal-backdrop.open {
+      display: flex;
+    }
+    .modal {
+      background: var(--surface);
+      border: 1px solid var(--stroke-2);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-lg);
+      width: 100%;
+      max-width: 480px;
+      padding: 32px;
+      position: relative;
+      animation: modal-in var(--transition-slow) ease both;
+    }
+    @keyframes modal-in {
+      from { opacity: 0; transform: translateY(12px) scale(0.98); }
+      to   { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .modal-close {
+      position: absolute;
+      top: 16px;
+      right: 16px;
+      background: none;
+      border: none;
+      color: var(--faint);
+      cursor: pointer;
+      padding: 4px;
+      font-size: 18px;
+      line-height: 1;
+      transition: color var(--transition);
+      font-family: var(--font);
+    }
+    .modal-close:hover { color: var(--text); }
+    .modal-title {
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--text);
+      margin-bottom: 8px;
+    }
+    .modal-subtitle {
+      font-size: 14px;
+      color: var(--muted);
+      margin-bottom: 28px;
+      line-height: 1.5;
+    }
+
+    /* Ritual steps */
+    .ritual-step {
+      display: flex;
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+    .step-num {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: rgba(129,140,248,0.15);
+      border: 1px solid rgba(129,140,248,0.3);
+      color: var(--accent);
+      font-size: 12px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      margin-top: 1px;
+    }
+    .step-content {}
+    .step-label {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text);
+      margin-bottom: 8px;
+    }
+    .step-desc {
+      font-size: 13px;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+
+    .bill-id-input-row {
+      display: flex;
+      gap: 8px;
+      margin-top: 10px;
+    }
+    .bill-id-input {
+      flex: 1;
+      background: var(--bg);
+      border: 1px solid var(--stroke-2);
+      border-radius: var(--radius);
+      padding: 8px 12px;
+      font-size: 15px;
+      font-family: var(--font-mono);
+      color: var(--text);
+      outline: none;
+      transition: border-color var(--transition);
+    }
+    .bill-id-input:focus { border-color: var(--accent); }
+    .btn-copy {
+      background: var(--surface-2);
+      border: 1px solid var(--stroke-2);
+      border-radius: var(--radius);
+      padding: 8px 14px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--muted);
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background var(--transition), color var(--transition);
+      font-family: var(--font);
+    }
+    .btn-copy:hover { background: var(--stroke); color: var(--text); }
+    .btn-copy.copied { color: var(--green); border-color: rgba(45,212,191,0.3); }
+
+    .btn-open-gh {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: var(--radius);
+      padding: 10px 18px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: none;
+      margin-top: 10px;
+      transition: opacity var(--transition);
+      font-family: var(--font);
+    }
+    .btn-open-gh:hover { opacity: 0.85; text-decoration: none; }
+
+    /* Polling state */
+    .poll-section {
+      margin-top: 24px;
+      padding-top: 24px;
+      border-top: 1px solid var(--stroke);
+    }
+    .poll-header {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 8px;
+    }
+    .poll-title {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--muted);
+    }
+    .poll-desc {
+      font-size: 13px;
+      color: var(--faint);
+      line-height: 1.5;
+      margin-bottom: 12px;
+    }
+    .spinner {
+      width: 16px;
+      height: 16px;
+      border: 2px solid rgba(255,255,255,0.15);
+      border-top-color: var(--accent);
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+      flex-shrink: 0;
+    }
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+    .poll-success {
+      background: rgba(45,212,191,0.08);
+      border: 1px solid rgba(45,212,191,0.2);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .poll-success-icon { font-size: 18px; }
+    .poll-success-text {
+      font-size: 14px;
+      color: var(--green);
+      font-weight: 600;
+    }
+    .poll-success-link {
+      font-size: 13px;
+      color: var(--green);
+      text-decoration: underline;
+    }
+    .btn-refresh {
+      background: none;
+      border: 1px solid var(--stroke-2);
+      border-radius: var(--radius);
+      padding: 6px 12px;
+      font-size: 13px;
+      color: var(--faint);
+      cursor: pointer;
+      transition: color var(--transition), border-color var(--transition);
+      font-family: var(--font);
+    }
+    .btn-refresh:hover { color: var(--text); border-color: var(--stroke-2); }
+
+    /* ── Footer ──────────────────────────────────────────────────────────── */
+    footer {
+      margin-top: auto;
+      border-top: 1px solid var(--stroke);
+      padding: 24px 0;
+    }
+    .footer-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    .footer-copy {
+      font-size: 13px;
+      color: var(--faint);
+    }
+    .footer-links {
+      display: flex;
+      gap: 16px;
+    }
+    .footer-links a {
+      font-size: 13px;
+      color: var(--faint);
+      transition: color var(--transition);
+    }
+    .footer-links a:hover { color: var(--muted); text-decoration: none; }
+
+    /* ── Reduced motion ──────────────────────────────────────────────────── */
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
+
+    /* ── Responsive ──────────────────────────────────────────────────────── */
+    @media (max-width: 600px) {
+      .hero { padding: 40px 0 32px; }
+      .hero h1 { font-size: 26px; }
+      .bill-grid { grid-template-columns: 1fr; }
+      .footer-inner { flex-direction: column; align-items: flex-start; }
+      .modal { padding: 24px; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- ── Header ─────────────────────────────────────────────────────────────── -->
+<header>
+  <div class="container">
+    <div class="header-inner">
+      <div class="logo">Legi<span>Cost</span></div>
+      <button class="header-cta" onclick="openModal()" aria-label="Score a bill">
+        + Score a bill
+      </button>
+    </div>
+  </div>
+</header>
+
+<!-- ── Main ───────────────────────────────────────────────────────────────── -->
+<main>
+  <!-- Hero -->
+  <section class="hero">
+    <div class="container">
+      <div class="hero-eyebrow">New York State Legislature</div>
+      <h1>Bill Affordability<br>Intelligence</h1>
+      <p class="hero-tagline">
+        Quiet, evidence-first affordability signals for NY legislation.
+        Inspired by New Yorkers for Affordability and the Business Council of NYS.
+      </p>
+      <div class="hero-actions">
+        <button class="btn btn-primary" onclick="openModal()">
+          <span>⚡</span> Sponsor a bill score
+        </button>
+        <a class="btn btn-ghost" href="https://github.com/legicost-core/legicost-core" target="_blank" rel="noopener">
+          View on GitHub
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <!-- Bill list -->
+  <section class="section">
+    <div class="container">
+      <div class="section-header">
+        <h2 class="section-title">Scored Bills</h2>
+        <span class="bill-count" id="bill-count" aria-live="polite"></span>
+      </div>
+
+      <!-- Skeleton loaders shown while fetching -->
+      <div class="bill-grid" id="skeleton-grid" aria-hidden="true">
+        <div class="skeleton-card">
+          <div class="skeleton skeleton-line tall med"></div>
+          <div class="skeleton skeleton-line short"></div>
+          <div class="skeleton skeleton-line full"></div>
+          <div class="skeleton skeleton-line full"></div>
+          <div class="skeleton skeleton-line med"></div>
+        </div>
+        <div class="skeleton-card">
+          <div class="skeleton skeleton-line tall med"></div>
+          <div class="skeleton skeleton-line short"></div>
+          <div class="skeleton skeleton-line full"></div>
+          <div class="skeleton skeleton-line full"></div>
+          <div class="skeleton skeleton-line med"></div>
+        </div>
+        <div class="skeleton-card">
+          <div class="skeleton skeleton-line tall med"></div>
+          <div class="skeleton skeleton-line short"></div>
+          <div class="skeleton skeleton-line full"></div>
+          <div class="skeleton skeleton-line full"></div>
+          <div class="skeleton skeleton-line med"></div>
+        </div>
+      </div>
+
+      <!-- Bill cards injected here -->
+      <div class="bill-grid" id="bill-grid" style="display:none;"></div>
+
+      <!-- Empty state -->
+      <div class="empty-state" id="empty-state" style="display:none;" role="status">
+        <div class="empty-state-icon">📋</div>
+        <h3>No scored bills yet.</h3>
+        <p>Be the first to sponsor one. It takes about 2 minutes and costs nothing.</p>
+        <button class="btn btn-primary" onclick="openModal()">Score the first bill</button>
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- ── Footer ─────────────────────────────────────────────────────────────── -->
+<footer>
+  <div class="container">
+    <div class="footer-inner">
+      <span class="footer-copy">Open source. Free forever.</span>
+      <div class="footer-links">
+        <a href="https://github.com/legicost-core/legicost-core" target="_blank" rel="noopener">GitHub</a>
+        <a href="https://www.nysenate.gov/legislation" target="_blank" rel="noopener">NY Senate</a>
+      </div>
+    </div>
+  </div>
+</footer>
+
+<!-- ── Sponsor Modal ───────────────────────────────────────────────────────── -->
+<div class="modal-backdrop" id="modal-backdrop" role="dialog" aria-modal="true"
+     aria-labelledby="modal-title" tabindex="-1">
+  <div class="modal" id="modal">
+    <button class="modal-close" onclick="closeModal()" aria-label="Close modal">✕</button>
+
+    <h2 class="modal-title" id="modal-title">Sponsor a Bill Score</h2>
+    <p class="modal-subtitle">
+      A free, open-source affordability analysis — powered by GitHub Actions.
+      Three steps. No account required.
+    </p>
+
+    <!-- Step 1: Enter bill ID -->
+    <div class="ritual-step">
+      <div class="step-num">1</div>
+      <div class="step-content">
+        <div class="step-label">Enter a NY Senate bill ID</div>
+        <div class="step-desc">Example: <code style="color:var(--accent)">S1464</code></div>
+        <div class="bill-id-input-row">
+          <input class="bill-id-input" id="bill-id-input" type="text"
+                 placeholder="e.g. S1464" autocomplete="off" spellcheck="false"
+                 aria-label="NY Senate bill ID" />
+          <button class="btn-copy" id="copy-btn" onclick="copyBillId()" aria-label="Copy bill ID">
+            Copy
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Step 2: Open GitHub Actions -->
+    <div class="ritual-step">
+      <div class="step-num">2</div>
+      <div class="step-content">
+        <div class="step-label">Open GitHub Actions</div>
+        <div class="step-desc">
+          Click "Run workflow", paste the bill ID, and click the green button.
+        </div>
+        <a class="btn-open-gh" id="gh-actions-link"
+           href="https://github.com/legicost-core/legicost-core/actions/workflows/sponsor-score-ny.yml"
+           target="_blank" rel="noopener" aria-label="Open GitHub Actions workflow in new tab">
+          Open GitHub Actions ↗
+        </a>
+      </div>
+    </div>
+
+    <!-- Step 3: Paste once, run -->
+    <div class="ritual-step" style="margin-bottom:0">
+      <div class="step-num">3</div>
+      <div class="step-content">
+        <div class="step-label">Paste once, run</div>
+        <div class="step-desc">
+          Paste the bill ID into the "NY Senate Bill ID" field and click
+          <strong style="color:var(--text)">Run workflow</strong>.
+          Results publish here in ~2 minutes.
+        </div>
+      </div>
+    </div>
+
+    <!-- Polling section -->
+    <div class="poll-section" id="poll-section" style="display:none;">
+      <div id="poll-status">
+        <div class="poll-header">
+          <div class="spinner" id="poll-spinner" aria-hidden="true"></div>
+          <span class="poll-title" id="poll-title">Publishing…</span>
+        </div>
+        <p class="poll-desc" id="poll-desc">
+          GitHub Pages can take a few minutes. We'll check automatically every 8 seconds.
+        </p>
+        <button class="btn-refresh" onclick="pollNow()" aria-label="Check for results now">
+          Check now
+        </button>
+      </div>
+      <div id="poll-success-block" style="display:none;">
+        <div class="poll-success" role="status">
+          <span class="poll-success-icon">✅</span>
+          <div>
+            <div class="poll-success-text">Score published!</div>
+            <a class="poll-success-link" id="poll-success-link" href="#">View bill score →</a>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+  // ── NOTE ──────────────────────────────────────────────────────────────────
+  // In the GitHub Pages deployment, the site is served from the docs/ tree,
+  // so index.json is at the site root. Scores are under /scores/ny/...
+  // (copied from the repo's scores/ directory during workflow staging).
+  // ─────────────────────────────────────────────────────────────────────────
+
+  const REPO = "legicost-core/legicost-core";
+  const WORKFLOW_URL = `https://github.com/${REPO}/actions/workflows/sponsor-score-ny.yml`;
+  const POLL_INTERVAL_MS = 8000;
+  const POLL_MAX_MS = 10 * 60 * 1000; // 10 minutes
+
+  let pollTimer = null;
+  let pollStart = null;
+  let knownBillIds = new Set();
+  let pollingForBillId = null;
+
+  // ── Rating badge helper ─────────────────────────────────────────────────
+  function makeBadge(rating) {
+    const r = (rating || "").toUpperCase().replace(/\s+/g, "");
+    let cls = "badge-mixed";
+    let label = rating || "MIXED";
+    if (r === "AFFORDABLE") { cls = "badge-affordable"; label = "AFFORDABLE"; }
+    else if (r === "NOTAFFORDABLE") { cls = "badge-not"; label = "NOT AFFORDABLE"; }
+    return `<span class="badge ${cls}" aria-label="Rating: ${label}">
+              <span class="badge-dot"></span>${label}
+            </span>`;
+  }
+
+  // ── Build bill card ─────────────────────────────────────────────────────
+  function makeBillCard(bill) {
+    // Encode bill page URL: bill.html?bill={year}-{bill_id}
+    const slug = `${bill.session_year}-${bill.bill_id}`;
+    const href = `bill.html?bill=${encodeURIComponent(slug)}`;
+    const summary = bill.impact_summary
+      ? escapeHtml(bill.impact_summary)
+      : "<em>No summary available.</em>";
+
+    return `
+      <article class="bill-card" tabindex="0"
+               aria-label="${escapeHtml(bill.bill_id)} – ${escapeHtml(bill.rating || 'MIXED')}">
+        <div class="bill-card-header">
+          <div class="bill-id-block">
+            <div class="bill-id">${escapeHtml(bill.bill_id)}</div>
+            <div class="bill-session">Session ${escapeHtml(String(bill.session_year || ''))}</div>
+          </div>
+          ${makeBadge(bill.rating)}
+        </div>
+        <p class="bill-summary">${summary}</p>
+        <div class="bill-card-footer">
+          <span class="bill-session" style="font-size:11px">
+            ${bill.timestamp_utc ? new Date(bill.timestamp_utc).toLocaleDateString() : ''}
+          </span>
+          <a class="view-link" href="${href}" aria-label="View score for ${escapeHtml(bill.bill_id)}">
+            View →
+          </a>
+        </div>
+      </article>`;
+  }
+
+  // ── Escape HTML entities ────────────────────────────────────────────────
+  function escapeHtml(str) {
+    return String(str)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  // ── Fetch index.json ────────────────────────────────────────────────────
+  async function fetchIndex() {
+    // Cache-bust with timestamp to always get fresh data
+    const url = `index.json?v=${Date.now()}`;
+    const resp = await fetch(url, { cache: "no-store" });
+    if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+    return resp.json();
+  }
+
+  // ── Load and render bill list ───────────────────────────────────────────
+  async function loadBills() {
+    const skeleton = document.getElementById("skeleton-grid");
+    const grid     = document.getElementById("bill-grid");
+    const empty    = document.getElementById("empty-state");
+    const count    = document.getElementById("bill-count");
+
+    try {
+      const data = await fetchIndex();
+      const bills = (data.bills || []);
+
+      // Record current bill IDs for polling comparison
+      knownBillIds = new Set(bills.map(b => normalizeBillKey(b)));
+
+      skeleton.style.display = "none";
+
+      if (bills.length === 0) {
+        empty.style.display = "block";
+        count.textContent = "";
+        return;
+      }
+
+      count.textContent = `${bills.length} bill${bills.length === 1 ? "" : "s"}`;
+      grid.innerHTML = bills.map(makeBillCard).join("");
+      grid.style.display = "grid";
+
+    } catch (err) {
+      console.warn("[legicost] Could not load index.json:", err);
+      skeleton.style.display = "none";
+      empty.style.display = "block";
+      count.textContent = "";
+    }
+  }
+
+  // ── Normalize bill key for polling match ───────────────────────────────
+  function normalizeBillKey(bill) {
+    return `${bill.session_year}-${(bill.bill_id || "").toUpperCase()}`;
+  }
+
+  // ── Modal open / close ──────────────────────────────────────────────────
+  function openModal() {
+    const backdrop = document.getElementById("modal-backdrop");
+    backdrop.classList.add("open");
+    document.getElementById("bill-id-input").focus();
+
+    // Show polling section if workflow link was already opened
+    showPollSection();
+  }
+
+  function closeModal() {
+    document.getElementById("modal-backdrop").classList.remove("open");
+    stopPolling();
+  }
+
+  // Close on backdrop click (not on modal itself)
+  document.getElementById("modal-backdrop").addEventListener("click", function(e) {
+    if (e.target === this) closeModal();
+  });
+
+  // Close on Escape key
+  document.addEventListener("keydown", function(e) {
+    if (e.key === "Escape") closeModal();
+  });
+
+  // ── Copy bill ID ────────────────────────────────────────────────────────
+  function copyBillId() {
+    const input = document.getElementById("bill-id-input");
+    const val = input.value.trim().toUpperCase();
+    if (!val) {
+      input.focus();
+      return;
+    }
+    const btn = document.getElementById("copy-btn");
+    navigator.clipboard.writeText(val).then(() => {
+      btn.textContent = "Copied!";
+      btn.classList.add("copied");
+      setTimeout(() => {
+        btn.textContent = "Copy";
+        btn.classList.remove("copied");
+      }, 2000);
+    }).catch(() => {
+      // Fallback for browsers without clipboard API
+      input.select();
+      document.execCommand("copy");
+    });
+
+    // Auto-set polling bill ID and start polling after a brief delay
+    pollingForBillId = val;
+    setTimeout(showPollSection, 800);
+  }
+
+  // ── Polling logic ───────────────────────────────────────────────────────
+  function showPollSection() {
+    const section = document.getElementById("poll-section");
+    section.style.display = "block";
+    if (!pollingForBillId) return;
+    startPolling();
+  }
+
+  function startPolling() {
+    if (pollTimer) return; // already polling
+    pollStart = Date.now();
+    pollTimer = setInterval(doPoll, POLL_INTERVAL_MS);
+    // Also do an immediate check
+    doPoll();
+  }
+
+  function stopPolling() {
+    if (pollTimer) {
+      clearInterval(pollTimer);
+      pollTimer = null;
+    }
+  }
+
+  async function doPoll() {
+    if (!pollingForBillId) return;
+
+    // Check timeout
+    if (Date.now() - pollStart > POLL_MAX_MS) {
+      stopPolling();
+      document.getElementById("poll-title").textContent = "Timed out after 10 min.";
+      document.getElementById("poll-spinner").style.display = "none";
+      document.getElementById("poll-desc").textContent =
+        "Check GitHub Actions for run status, then refresh this page.";
+      return;
+    }
+
+    try {
+      const data = await fetchIndex();
+      const bills = data.bills || [];
+
+      // Look for our bill by ID (session-agnostic match)
+      const normalized = pollingForBillId.toUpperCase();
+      const found = bills.find(b =>
+        (b.bill_id || "").toUpperCase() === normalized
+        && !knownBillIds.has(normalizeBillKey(b))
+      );
+
+      if (found) {
+        stopPolling();
+        showPollSuccess(found);
+        // Refresh the bill list in the background
+        loadBills();
+      }
+    } catch (err) {
+      console.warn("[legicost] Poll error:", err);
+    }
+  }
+
+  function pollNow() {
+    doPoll();
+  }
+
+  function showPollSuccess(bill) {
+    document.getElementById("poll-status").style.display = "none";
+    const block = document.getElementById("poll-success-block");
+    const link  = document.getElementById("poll-success-link");
+    const slug  = `${bill.session_year}-${bill.bill_id}`;
+    link.href = `bill.html?bill=${encodeURIComponent(slug)}`;
+    link.textContent = `View ${bill.bill_id} score →`;
+    block.style.display = "block";
+  }
+
+  // Update GH Actions link when bill ID changes
+  document.getElementById("bill-id-input").addEventListener("input", function() {
+    const val = this.value.trim().toUpperCase();
+    pollingForBillId = val || null;
+    const link = document.getElementById("gh-actions-link");
+    link.href = WORKFLOW_URL;
+  });
+
+  // ── Bootstrap ───────────────────────────────────────────────────────────
+  loadBills();
+</script>
+</body>
+</html>

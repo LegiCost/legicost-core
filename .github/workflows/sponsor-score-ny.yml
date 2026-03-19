@@ -1,0 +1,137 @@
+name: "Sponsor: Score NY Bill"
+
+# ── Trigger ─────────────────────────────────────────────────────────────────
+# This workflow is manually triggered via the GitHub Actions UI or API.
+# It accepts a NY Senate bill ID and session year, fetches the bill text,
+# scores it for affordability, commits the result, and deploys to GitHub Pages.
+on:
+  workflow_dispatch:
+    inputs:
+      bill_id:
+        description: "NY Senate Bill ID (e.g. S1464)"
+        required: true
+      session_year:
+        description: "Legislative session year (e.g. 2025)"
+        required: true
+        default: "2025"
+
+# ── Concurrency ──────────────────────────────────────────────────────────────
+# Only one scoring run at a time to prevent version-file race conditions.
+# We do NOT cancel in-progress runs — each sponsor deserves their score.
+concurrency:
+  group: "legicost-sponsor-ny"
+  cancel-in-progress: false
+
+# ── Permissions ──────────────────────────────────────────────────────────────
+# contents:write  → commit scores + index back to the repo
+# pages:write     → deploy to GitHub Pages
+# id-token:write  → required for OIDC-based Pages deployment
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+jobs:
+  score-and-deploy:
+    name: "Score ${{ github.event.inputs.bill_id }} (${{ github.event.inputs.session_year }})"
+    runs-on: ubuntu-latest
+
+    steps:
+      # ── 1. Checkout ─────────────────────────────────────────────────────────
+      # Full history fetch (fetch-depth: 0) so git push doesn't conflict
+      # with any commits made since the workflow started.
+      - name: "Checkout repository"
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      # ── 2. Python setup ─────────────────────────────────────────────────────
+      - name: "Set up Python 3.11"
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      # ── 3. Score the bill ───────────────────────────────────────────────────
+      # Runs the scoring script with provenance metadata injected from the
+      # workflow context. The script writes scores/ny/{year}/{bill}/vN.json.
+      - name: "Score bill ${{ github.event.inputs.bill_id }}"
+        run: |
+          python scripts/score_ny_bill.py \
+            --bill "${{ github.event.inputs.bill_id }}" \
+            --session "${{ github.event.inputs.session_year }}" \
+            --out-dir "scores/ny/${{ github.event.inputs.session_year }}/${{ github.event.inputs.bill_id }}" \
+            --run-url "${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}" \
+            --commit-sha "${{ github.sha }}"
+
+      # ── 4. Build docs index ─────────────────────────────────────────────────
+      # Rebuilds docs/index.json from all scores/ files so the frontend
+      # always reflects the full bill catalog.
+      - name: "Build docs/index.json"
+        run: |
+          python scripts/build_docs_index.py \
+            --scores-dir scores \
+            --out docs/index.json
+
+      # ── 5. Commit scores + index ─────────────────────────────────────────────
+      # The bot commits the new score file and updated index back to main.
+      # If nothing changed (e.g. idempotent re-run), we skip the commit.
+      - name: "Commit scores and index"
+        run: |
+          git config user.name  "legicost-bot"
+          git config user.email "legicost-bot@users.noreply.github.com"
+
+          git add scores/ docs/index.json
+
+          # Check if there is anything staged to commit
+          if git diff --cached --quiet; then
+            echo "Nothing to commit — score already up to date."
+          else
+            git commit -m "[bot] Score ${{ github.event.inputs.bill_id }} ${{ github.event.inputs.session_year }}"
+          fi
+
+      # ── 6. Push ──────────────────────────────────────────────────────────────
+      # Push the commit (if any) back to the default branch.
+      - name: "Push to repository"
+        run: git push
+
+      # ── 7. Stage site for Pages ──────────────────────────────────────────────
+      # Assemble the full static site in ./site/:
+      #   - docs/  → site root (HTML, CSS, JS, index.json)
+      #   - scores/ → site/scores/ (so bill.html can fetch score JSON)
+      #   - Inter font (downloaded if missing)
+      - name: "Stage site for GitHub Pages"
+        run: |
+          mkdir -p site/
+
+          # Copy docs/ contents to site root
+          cp -r docs/. site/
+
+          # Copy scores tree so bill.html can fetch JSON from /scores/...
+          if [ -d scores ]; then
+            mkdir -p site/scores
+            cp -r scores/. site/scores/
+          fi
+
+          # Download Inter Variable font if not already present
+          if [ ! -f site/assets/fonts/Inter-Variable.woff2 ]; then
+            mkdir -p site/assets/fonts
+            curl -sL \
+              "https://github.com/rsms/inter/raw/master/docs/font-files/InterVariable.woff2" \
+              -o site/assets/fonts/Inter-Variable.woff2 || true
+          fi
+
+      # ── 8. Configure Pages ───────────────────────────────────────────────────
+      - name: "Configure GitHub Pages"
+        uses: actions/configure-pages@v5
+
+      # ── 9. Upload Pages artifact ─────────────────────────────────────────────
+      # The upload-pages-artifact action packages ./site/ for deployment.
+      - name: "Upload Pages artifact"
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: ./site
+
+      # ── 10. Deploy to Pages ──────────────────────────────────────────────────
+      - name: "Deploy to GitHub Pages"
+        id: deployment
+        uses: actions/deploy-pages@v4
