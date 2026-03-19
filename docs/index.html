@@ -793,7 +793,9 @@
   const REPO = "legicost-core/legicost-core";
   const WORKFLOW_URL = `https://github.com/${REPO}/actions/workflows/sponsor-score-ny.yml`;
   const POLL_INTERVAL_MS = 8000;
-  const POLL_MAX_MS = 10 * 60 * 1000; // 10 minutes
+  // 10 minutes: GitHub Pages typically propagates within 2–5 min;
+  // 10 min gives ample buffer including any queue delay on busy runners.
+  const POLL_MAX_MS = 10 * 60 * 1000;
 
   let pollTimer = null;
   let pollStart = null;

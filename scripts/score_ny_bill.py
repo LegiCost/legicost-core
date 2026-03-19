@@ -118,7 +118,7 @@ HEAVY_LEVERS = {"taxes", "appropriations"}
 def strip_html_tags(raw_html: str) -> str:
     """
     Remove all HTML tags and decode HTML entities, returning plain text.
-    Also normalises excessive whitespace.
+    Also normalizes excessive whitespace.
     """
     # Remove <script> and <style> blocks entirely (with their content)
     text = re.sub(r'<(script|style)[^>]*>.*?</\1>', ' ', raw_html, flags=re.S | re.I)

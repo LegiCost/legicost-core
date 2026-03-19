@@ -112,7 +112,10 @@ jobs:
             cp -r scores/. site/scores/
           fi
 
-          # Download Inter Variable font if not already present
+          # Download Inter Variable font if not already present.
+          # Source filename on rsms/inter is InterVariable.woff2 (no hyphen);
+          # we save it locally as Inter-Variable.woff2 (with hyphen) to match
+          # the @font-face src path referenced in the HTML/CSS.
           if [ ! -f site/assets/fonts/Inter-Variable.woff2 ]; then
             mkdir -p site/assets/fonts
             curl -sL \
